@@ -124,6 +124,68 @@ class TestLiveExecutionSafety(unittest.TestCase):
         self.assertEqual(streamer.get_latest_price("TQQQ"), 101.45)
         print("✅ [Test 4 통과] FT 호가 패킷 시세 정상 파싱 및 WebSocket 틱 활성화 검증 완료")
 
+    def test_5_websocket_ping_echo_and_config_reconnect_wait(self):
+        """[검증 5] Kiwoom WebSocket PING Keep-Alive 즉시 에코 응답 및 config 기반 재접속 대기 검증"""
+        import asyncio
+        import json
+        import config
+
+        streamer = KiwoomWebSocketStreamer()
+        streamer.broker.get_access_token = MagicMock(return_value="dummy-token")
+
+        ping_str = json.dumps({"trnm": "PING", "data": [{"time": "093000"}]})
+        real_ft = json.dumps({
+            "trnm": "REAL",
+            "data": [{"type": "FT", "item": "SOXL", "values": {"41": "46.50", "51": "46.48"}}],
+        })
+
+        self.assertTrue(streamer._is_ping_message(ping_str))
+        self.assertTrue(streamer._is_ping_message(ping_str.encode("utf-8")))
+        self.assertFalse(streamer._is_ping_message(real_ft))
+        self.assertFalse(streamer._is_ping_message("not-json"))
+
+        sent_payloads = []
+        sleep_calls = []
+
+        class FakeWS:
+            def __init__(self):
+                self._queue = [
+                    json.dumps({"return_code": 0, "return_msg": "OK"}),
+                    json.dumps({"return_code": 0}),
+                    ping_str,
+                    real_ft,
+                ]
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+            async def send(self, payload):
+                sent_payloads.append(payload)
+
+            async def recv(self):
+                if self._queue:
+                    return self._queue.pop(0)
+                raise RuntimeError("simulated_disconnect")
+
+        async def fake_sleep(delay):
+            sleep_calls.append(delay)
+            streamer.is_running = False
+
+        streamer.is_running = True
+        with patch("core.kiwoom_ws_streamer.websockets.connect", return_value=FakeWS()), \
+             patch("core.kiwoom_ws_streamer.system_logger.log"), \
+             patch("core.kiwoom_ws_streamer.asyncio.sleep", side_effect=fake_sleep):
+            asyncio.run(streamer._ws_loop())
+
+        self.assertIn(ping_str, sent_payloads)
+        self.assertEqual(streamer.ws_ping_count, 1)
+        self.assertEqual(streamer.get_latest_price("SOXL"), 46.49)
+        self.assertEqual(sleep_calls, [config.MAIN_LOOP_ERROR_WAIT])
+        print("✅ [Test 5 통과] WebSocket PING 에코 응답 및 config.MAIN_LOOP_ERROR_WAIT 재접속 검증 완료")
+
 if __name__ == "__main__":
     unittest.main()
 

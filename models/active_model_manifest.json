@@ -1,8 +1,8 @@
 {
   "active_model_id": "Absolute_72",
-  "model_path": "models/versions/model_absolute_72_20261114_060821_ba58bbd5dcce.pkl",
-  "active_model_path": "models/versions/model_absolute_72_20261114_060821_ba58bbd5dcce.pkl",
-  "expected_sha256": "ba58bbd5dcce9306bf1f593d40ba8db7506904e9eeb4ada5b19992460f331934",
+  "model_path": "models/versions/model_absolute_72_20261128_030802_ecfc5d03c0fd.pkl",
+  "active_model_path": "models/versions/model_absolute_72_20261128_030802_ecfc5d03c0fd.pkl",
+  "expected_sha256": "ecfc5d03c0fde36b4a0cd9ac1cc48dc56a9415b9138536b98bed9873f4ecd09c",
   "expected_schema": "v4_champion",
   "num_features": 72,
   "expected_num_features": 72,
@@ -81,9 +81,9 @@
     "ief_momentum"
   ],
   "feature_names_sha256": "c26ecd0ffd7df8cf3818b5f324926eca1ef1787a930799ab5dcaa40bd95d1226",
-  "activated_at": "2026-11-14T06:08:21.665042+09:00",
-  "previous_model_path": "models/versions/model_absolute_72_20261107_060903_b8cef4d5e5ad.pkl",
-  "previous_model_sha256": "b8cef4d5e5ad8b0363d3ab5c90fa0b300cfcdd08a14152affd1d28e379758a0f",
+  "activated_at": "2026-11-28T03:08:02.455537+09:00",
+  "previous_model_path": "models/versions/model_absolute_72_20261121_060814_068f3b97cbb8.pkl",
+  "previous_model_sha256": "068f3b97cbb8897fe77294057f03b4759696e20c466a33324a8325b75fb5df0c",
   "fallback_model_id": "v4_champion_fallback",
   "fallback_model_path": "models/model_champion.pkl",
   "fallback_expected_schema": "v4_champion",
@@ -96,14 +96,14 @@
     "E_raw_all",
     "v5_challenger"
   ],
-  "job_started_at_ns": 1794604094601842400,
+  "job_started_at_ns": 1795802876128171200,
   "training_window_meta": {
     "config_rolling_training_weeks": 520,
     "config_training_lookback_days": 3640,
     "train_start_dt": "2020-07-29 09:30:00",
-    "train_end_dt": "2026-11-13 14:15:00",
-    "train_rows": 44776,
-    "span_days": 2298,
+    "train_end_dt": "2026-11-27 11:30:00",
+    "train_rows": 44999,
+    "span_days": 2312,
     "excluded_older_than_10y_rows": 0,
     "excluded_warmup_nan_rows": 38,
     "excluded_unconfirmed_tail_rows": 6,
@@ -112,5 +112,5 @@
       "macro_trend_spread": 0.3
     }
   },
-  "updated_at": "2026-11-14 06:08:21"
+  "updated_at": "2026-11-28 03:08:02"
 }

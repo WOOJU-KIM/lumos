@@ -54,6 +54,8 @@ class KiwoomWebSocketStreamer:
         self.ws_tick_received: Dict[str, bool] = {}     # 실제 WebSocket 틱 수신 여부 {symbol: bool}
         self.ws_tick_count: Dict[str, int] = {}         # 실제 WebSocket 틱 수신 횟수 {symbol: count}
         self.last_ws_tick_time: Dict[str, float] = {}   # 가장 최근 WebSocket 틱 수신 시각 {symbol: timestamp}
+        self.ws_ping_count: int = 0                     # 서버 Keep-Alive PING 에코 응답 횟수
+        self.last_ws_ping_time: float = 0.0             # 가장 최근 서버 PING 에코 시각
         self.is_running = False
         self.is_connected = False
         self.ws_auth_success = False
@@ -143,6 +145,22 @@ class KiwoomWebSocketStreamer:
         reg_res = json.loads(reg_res_raw)
         logger.info(f"📡 [WebSocket REG 구독 성공] 대상 종목: {self.subscribed_symbols} (Code: {reg_res.get('return_code')})")
 
+    @staticmethod
+    def _is_ping_message(raw_msg: Any) -> bool:
+        """키움 WebSocket 서버 Keep-Alive PING 패킷(trnm == 'PING') 여부 판별"""
+        if isinstance(raw_msg, bytes):
+            raw_msg = raw_msg.decode("utf-8", errors="ignore")
+        if not isinstance(raw_msg, str):
+            return False
+        stripped = raw_msg.strip()
+        if not stripped.startswith("{"):
+            return False
+        try:
+            data = json.loads(stripped)
+            return isinstance(data, dict) and str(data.get("trnm", "")).upper() == "PING"
+        except Exception:
+            return False
+
     async def _ws_loop(self):
         """비동기 웹소켓 메인 수신 루프 (연결 실패 시 지능형 REST 폴링 백업 가동)"""
         last_log_time = 0.0
@@ -162,6 +180,14 @@ class KiwoomWebSocketStreamer:
 
                     while self.is_running:
                         msg = await ws.recv()
+                        if self._is_ping_message(msg):
+                            await ws.send(msg)
+                            self.ws_ping_count += 1
+                            self.last_ws_ping_time = time.time()
+                            logger.debug("💓 [WebSocket PING Keep-Alive 응답 전송 완료]")
+                            continue
+                        if isinstance(msg, bytes):
+                            msg = msg.decode("utf-8", errors="ignore")
                         self._process_message(msg)
 
             except asyncio.CancelledError:
@@ -175,7 +201,7 @@ class KiwoomWebSocketStreamer:
                     last_log_time = now_t
                 
                 try:
-                    await asyncio.sleep(5)
+                    await asyncio.sleep(config.MAIN_LOOP_ERROR_WAIT)
                 except asyncio.CancelledError:
                     break
 
@@ -202,6 +228,8 @@ class KiwoomWebSocketStreamer:
             # [1] JSON 메시지인 경우
             if raw_msg.startswith("{"):
                 data = json.loads(raw_msg)
+                if str(data.get("trnm", "")).upper() == "PING":
+                    return
                 
                 # A. 실시간 체결 통보 검출 (단일/루트 레벨)
                 if any(k in data for k in ["odno", "ord_no", "order_no", "tot_che_qty", "acc_filled_qty", "ft_tot_ccld_qty", "che_qty", "ft_ccld_qty"]):
